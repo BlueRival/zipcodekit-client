@@ -1,0 +1,30 @@
+{
+  "version": "package.json",
+  "setup": "npm ci --ignore-scripts",
+  "check": ["npm run format:check", "npm run lint", "npm run typecheck"],
+  "test": {
+    "run": "npm test",
+    "on": [
+      {
+        "node": "26",
+        "run": "npm test && npm pack --dry-run --json > coverage/pack.json && node .github/scripts/metrics.mts check"
+      },
+      {
+        "node": "22"
+      },
+      {
+        "node": "24"
+      }
+    ]
+  },
+  "coverage": "coverage/lcov.info",
+  "build": {
+    "run": "npm pack",
+    "files": "zipcodekit-client-*.tgz"
+  },
+  "publish": ["github-release"],
+  "codeql": ["javascript-typescript"],
+  "outside": ["sonarcloud", "socket"],
+  "testTimeMinutes": 4,
+  "releaseTimeMinutes": 4
+}
