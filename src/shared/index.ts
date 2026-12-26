@@ -18,4 +18,10 @@ export {
   type ZipPoint,
   type ZipState,
 } from './records.ts';
+export {
+  multiPolygonSchema,
+  zipCountySchema,
+  zipPointSchema,
+  zipStateSchema,
+} from './row-schemas.ts';
 export type { LoadedPart, Source } from './source.ts';
