@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 import type { Client, ClientOptions } from './client.ts';
-import { FARTHEST_KM, kilometersBetween } from './distance.ts';
+import { FARTHEST_KM, kilometersBetween } from './kilometers.ts';
 import { ClientError, type ClientErrorCode } from './errors.ts';
 import { problemsOf } from './options.ts';
 import type { Areas, Loaded, NearbyZip, Part, ZipPoint } from './records.ts';

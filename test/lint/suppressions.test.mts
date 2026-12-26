@@ -61,7 +61,7 @@ describe('codeFiles', () => {
       ]),
     );
     expect(
-      files.filter(file => /node_modules|dist\/|\.real/u.test(file)),
+      files.filter(file => /node_modules|dist|\.real/u.test(file)),
     ).toEqual([]);
   });
 });
