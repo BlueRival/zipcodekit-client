@@ -3,6 +3,7 @@
 export type { Client, ClientOptions, OpenClient } from './client.ts';
 export { type ClientParts, createClient } from './create-client.ts';
 export { ClientError, type ClientErrorCode } from './errors.ts';
+export { type Box, boxAround } from './kilometers.ts';
 export { checkOptions } from './options.ts';
 export {
   type Areas,

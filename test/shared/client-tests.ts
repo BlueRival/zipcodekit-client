@@ -30,6 +30,37 @@ export interface YearOfData {
   readonly batches: readonly ClientBatch[];
 }
 
+/** The part of a connector of zipcodekit that loads data. */
+interface Loader {
+  prepare(parts: readonly Part[]): Promise<void>;
+  begin(dataset: {
+    readonly year: number;
+    readonly parts: readonly Part[];
+  }): Promise<{
+    write(batch: ClientBatch): Promise<void>;
+    commit(): Promise<void>;
+  }>;
+  close(): Promise<void>;
+}
+
+/** Loads the data with a connector, and closes it. For the `load` of a target. */
+export async function loadWith(
+  connector: Loader,
+  { year, batches }: YearOfData,
+): Promise<void> {
+  try {
+    const parts = [...new Set(batches.map(({ part }) => part))];
+    await connector.prepare(parts);
+    const load = await connector.begin({ year, parts });
+    for (const batch of batches) {
+      await load.write(batch);
+    }
+    await load.commit();
+  } finally {
+    await connector.close();
+  }
+}
+
 /** A database that the tests may do anything to. */
 export interface ClientTarget {
   /** A new client, for the database that the tests fill. */

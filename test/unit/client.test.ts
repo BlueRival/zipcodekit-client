@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import {
+  boxAround,
   checkOptions,
   ClientError,
   createClient,
@@ -191,5 +192,26 @@ describe('data of another version', () => {
       message: /Load them again with: npx zipcodekit load/u,
     });
     assert.equal(await client.find('80001'), undefined);
+  });
+});
+
+describe('the box around a place', () => {
+  it('holds what is as far as asked, in every direction', () => {
+    const {
+      west = 0,
+      south = 0,
+      east = 0,
+      north = 0,
+    } = boxAround({ lon: -150, lat: 61 }, 100) ?? {};
+    // A hundred kilometers are 0.8993 degrees to the north, and 1.8552 to the east there.
+    assert.ok(north > 61.8993 && north < 61.92);
+    assert.ok(south < 60.1007 && south > 60.08);
+    assert.ok(east > -148.1448 && east < -148.05);
+    assert.ok(west < -151.8552 && west > -151.95);
+  });
+
+  it('is not there at a pole, or where the longitude jumps', () => {
+    assert.equal(boxAround({ lon: 0, lat: 89.9 }, 50), undefined);
+    assert.equal(boxAround({ lon: -179.9, lat: 52 }, 50), undefined);
   });
 });
