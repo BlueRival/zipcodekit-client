@@ -1,5 +1,9 @@
 # Change log
 
+## 0.4.1 - 2026-12-27
+
+- Internal: The tests that every `@zipcodekit/<database>` package runs cover users, lost connections, failures and exact coordinates.
+
 ## 0.4.0 - 2026-12-27
 
 - Changed: `openClient()` is now `connect()` in every `@zipcodekit/<database>` package. This breaks code that calls `openClient()`, so every Zipcode Kit package moves to 0.4 together.
