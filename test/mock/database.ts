@@ -2,7 +2,6 @@
 // for a source that breaks a promise.
 
 import {
-  type ClientOptions,
   ClientError,
   connectTo,
   type MultiPolygon,
@@ -132,42 +131,107 @@ export function mockSource(tables: Tables, location: Location): Source {
   };
 }
 
-const URL = 'mock://user:secret@nowhere';
+const ADDRESS = 'mock://admin:secret@host/';
+const NOWHERE = 'mock://user:secret@nowhere/';
+
+const refuse = (code: 'denied' | 'unreachable'): Pick<Source, 'loaded'> => ({
+  loaded: async () =>
+    await Promise.reject(new ClientError(code, 'The mock refuses.')),
+});
+
+// What the mock says to an address, before any question.
+function refusalOf(url: string): Partial<Source> {
+  if (url === NOWHERE) {
+    return refuse('unreachable');
+  }
+  return ['admin', 'reader'].includes(new URL(url).username)
+    ? {}
+    : refuse('denied');
+}
 
 /** The mock database as the client tests want it, with a change of its source. */
 export function mockTarget(
   change: (source: Source) => Partial<Source> = () => ({}),
 ): ClientTarget {
   const tables: Tables = new Map<string, Table>();
-  const open = async (options: ClientOptions, faults = change) =>
-    await connectTo({
-      name: 'mock',
-      openSource(location) {
-        const source = mockSource(tables, location);
-        return { ...source, ...faults(source) };
-      },
-    })(options);
+  const state = { isBroken: false };
+  const store = (part: Part, table: Table, location: Location = {}): void => {
+    tables.set(nameOf(part, location), table);
+  };
   return {
-    open: async (location = {}) => await open({ url: URL, ...location }),
-    openNowhere: async () =>
-      await open({ url: URL }, () => ({
-        loaded: async () =>
-          await Promise.reject(
-            new ClientError('unreachable', 'No database answers.'),
-          ),
-      })),
-    async load({ year, batches }, location = {}) {
-      await Promise.resolve();
-      for (const part of PARTS) {
-        const own = batches.filter(batch => batch.part === part);
-        if (own.length > 0) {
-          tables.set(nameOf(part, location), { year, batches: own });
+    connect: connectTo({
+      name: 'mock',
+      openSource({ url, ...location }) {
+        if (location.schema !== undefined) {
+          throw new ClientError('not_supported', 'The mock has no schemas.');
         }
-      }
-    },
+        const source = mockSource(
+          location.database === undefined ? tables : new Map<string, Table>(),
+          location,
+        );
+        return {
+          ...source,
+          points: async zips =>
+            await (state.isBroken
+              ? Promise.reject(new Error('broken'))
+              : source.points(zips)),
+          ...change(source),
+          ...refusalOf(url),
+        };
+      },
+    }),
+    url: () => ADDRESS,
+    nowhere: NOWHERE,
+    lacks: ['schema'],
+    loader: async location =>
+      await Promise.resolve({
+        prepare: async () => {
+          await Promise.resolve();
+        },
+        async begin({ year, parts }) {
+          const batches: ClientBatch[] = [];
+          return await Promise.resolve({
+            async write(batch: ClientBatch) {
+              await Promise.resolve();
+              batches.push(batch);
+            },
+            async commit() {
+              await Promise.resolve();
+              for (const part of parts) {
+                const own = batches.filter(batch => batch.part === part);
+                store(part, { year, batches: own }, location);
+              }
+            },
+          });
+        },
+        close: async () => {
+          await Promise.resolve();
+        },
+      }),
     async reset() {
       await Promise.resolve();
       tables.clear();
+      state.isBroken = false;
     },
+    addUser: async rights =>
+      await Promise.resolve(
+        ADDRESS.replace('admin', rights === 'read' ? 'reader' : 'stranger'),
+      ),
+    async breakPoints() {
+      await Promise.resolve();
+      state.isBroken = true;
+    },
+    // It has no tables that another program could make, and no connections.
+    addForeignPoints: async () => {
+      await Promise.resolve();
+    },
+    tunnel: async url =>
+      await Promise.resolve({
+        url,
+        cut() {},
+        close: async () => {
+          await Promise.resolve();
+        },
+      }),
   };
 }

@@ -85,6 +85,7 @@ describe('the client tests, on a source with a fault', () => {
     }));
     assert.deepEqual(failed, [
       'boundary gives the area as it was loaded',
+      'every digit of a coordinate comes back',
       'a part that is loaded while the app runs works at once',
     ]);
   });

@@ -55,6 +55,14 @@ The tests need no database: a mock in memory stands in for one.
   the next minor version, and `major` gives 1.0.0.
 - `LAYOUTS_OF_A_MAJOR` in `src/shared/source.ts` is how a client sees that data is too old or too new for it.
 
+## Where a test of the client goes
+
+- A behavior that every database has is tested in `test/shared/client-tests.ts`. Every package runs those tests against
+  its own database, so what they cover is the same everywhere. Most tests of the client are there.
+- A package itself tests only what no other database has.
+- What a test needs to know of a database, such as how to add a user, is a member of `ClientTarget`. Each package gives
+  it, and holds no test of it.
+
 ## Releases
 
 Every change reaches `main` through a pull request, and every merged pull request is a release: a tag and a GitHub
