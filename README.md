@@ -1,9 +1,62 @@
-# @zipcodekit/client
+# zipcodekit-client
 
-**Coming soon: one set of methods to look up US ZIP codes, the same for every database.**
+<img src="https://bluerival.com/oss/zipcodekit/_assets/_mascot/icon_center_300.png" alt="The Zipcode Kit homing pigeon" width="180" align="right">
 
-Your app will use it through the package for its database, such as `@zipcodekit/postgres`.
-See [Zipcode Kit](https://bluerival.com/oss/zipcodekit).
+[![CI](https://github.com/BlueRival/zipcodekit-client/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/BlueRival/zipcodekit-client/actions/workflows/release.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/zipcodekit-client/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/zipcodekit-client)
+[![codecov](https://codecov.io/gh/BlueRival/zipcodekit-client/graph/badge.svg)](https://codecov.io/gh/BlueRival/zipcodekit-client)
+
+**The client interface of [Zipcode Kit](https://bluerival.com/oss/zipcodekit): one set of methods to look up US ZIP
+codes, the same for every database.**
+
+You don't install this. Your app gets the client from the package for its database, such as `@zipcodekit/postgres`.
+This repository holds the code those packages share, for the people who work on them.
+
+<br clear="right">
+
+## How it is used
+
+```ts
+import { openClient } from '@zipcodekit/postgres';
+
+const zips = await openClient({ url: process.env.DATABASE_URL });
+
+await zips.find('80203');
+await zips.near({ lon: -104.98, lat: 39.74 }, 5);
+```
+
+To change databases, change the package name in the import and the address. The rest of the app stays the same.
+
+## Methods
+
+| Method                              | Answers                                                | Needs        |
+| ----------------------------------- | ------------------------------------------------------ | ------------ |
+| `find(zip)`                         | Where a ZIP code is, and how large it is               | `points`     |
+| `near(place, kilometers)`           | The ZIP codes near a place, the nearest first          | `points`     |
+| `distance(from, to)`                | The kilometers between two ZIP codes                   | `points`     |
+| `states(zip)`, `inState(state)`     | The states of a ZIP code, and the ZIP codes of a state | `states`     |
+| `counties(zip)`, `inCounty(county)` | The same for counties                                  | `counties`   |
+| `containing(place)`                 | The ZIP code whose area holds a place                  | `boundaries` |
+| `boundary(zip)`                     | The area of a ZIP code, as GeoJSON                     | `boundaries` |
+| `loaded()`                          | The parts in the database, with the year of each       | nothing      |
+| `close()`                           | Ends the connections                                   | nothing      |
+
+A method whose part is not in the database rejects with a `ClientError` whose code is `not_loaded`. Its message has the
+command that loads the part.
+
+## Versions
+
+Every `@zipcodekit/<database>` package, `zipcodekit` and this repository have the same major and minor version, so any two
+database packages of one line can take each other's place. An app may be older than the `zipcodekit` that loaded its data,
+within one major version.
+
+## Contribute
+
+[CONTRIBUTING.md](https://github.com/BlueRival/zipcodekit-client/blob/main/CONTRIBUTING.md) says how to build, test and open a pull request.
+
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](https://github.com/BlueRival/zipcodekit-client/blob/main/SECURITY.md) says.
 
 ## License
 
