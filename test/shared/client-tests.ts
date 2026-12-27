@@ -4,7 +4,7 @@
 //   for (const { name, run } of clientTests(target)) it(name, run);
 
 import assert from 'node:assert/strict';
-import { setImmediate } from 'node:timers/promises';
+import { setImmediate, setTimeout } from 'node:timers/promises';
 import type {
   Client,
   ClientOptions,
@@ -499,6 +499,21 @@ const users: Readonly<Record<string, Test>> = {
   },
 };
 
+// A question can meet the end of a connection that the client has not noticed yet. It then fails,
+// and the client opens a new connection.
+async function untilItAnswers(client: Client): Promise<void> {
+  for (let tries = 0; tries < 100; tries += 1) {
+    const isAnswered = await client.find('80001').then(
+      () => true,
+      () => false,
+    );
+    if (isAnswered) {
+      return;
+    }
+    await setTimeout(50);
+  }
+}
+
 async function hasNoPoints(client: Client): Promise<void> {
   assert.deepEqual(await client.loaded(), {});
   await assert.rejects(client.find('80001'), refusal('not_loaded'));
@@ -571,8 +586,12 @@ const surroundings: Readonly<Record<string, Test>> = {
         async client => {
           await checkAll(client);
           tunnel.cut();
-          // A question can meet the end of a connection. The next one gets a new connection.
-          await client.find('80001').catch(() => {});
+          await untilItAnswers(client);
+          await checkAll(client);
+          // The same while nobody asks: the end of a connection must not end the app.
+          tunnel.cut();
+          await setTimeout(100);
+          await untilItAnswers(client);
           await checkAll(client);
         },
         { url: tunnel.url },
