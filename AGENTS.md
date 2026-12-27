@@ -5,13 +5,15 @@ package copies `src/shared` and `test/shared` from one commit of this repository
 
 ## What is where
 
-| Path                          | What it holds                                                           |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| `src/shared/client.ts`        | `Client`, `ClientOptions` and `OpenClient`: the interface that apps use |
-| `src/shared/source.ts`        | `Source`: what a database package has to give                           |
-| `src/shared/create-client.ts` | A client from a source: arguments, missing data, distances and order    |
-| `test/shared`                 | The tests that the client of every database must pass                   |
-| `test/unit`, `test/mock`      | The same tests on a database in memory, and on sources with a fault     |
+| Path                          | What it holds                                                            |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `src/shared/client.ts`        | `Client`, `ClientOptions` and `Connect`: the interface that apps use     |
+| `src/shared/source.ts`        | `Source`: what a database package has to give                            |
+| `src/shared/create-client.ts` | A client from a source: arguments, missing data, distances and order     |
+| `src/shared/connect-to.ts`    | `connectTo`: makes the `connect()` of a package from its name and source |
+| `src/shared/public.ts`        | Everything else an app can import from a package                         |
+| `test/shared`                 | The tests that the client of every database must pass                    |
+| `test/unit`, `test/mock`      | The same tests on a database in memory, and on sources with a fault      |
 
 ## Rules
 

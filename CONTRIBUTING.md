@@ -42,9 +42,17 @@ The tests need no database: a mock in memory stands in for one.
 
 - Every `@zipcodekit/<database>` package, zipcodekit and this repository have the same major and minor version. The last
   number of each is its own. Two database packages of one line can take each other's place.
-- An app may be older than the zipcodekit that loaded its data, within one major version. So a minor version may only add
-  to the interface and to the tables. It never changes or removes what is there.
-- A new method, or a new table column that a method reads, is a minor version of every package, released together.
+- All of them stay at version 0 until their owner decides otherwise. A test in each repository fails when the version
+  leaves 0, so the release queue cannot merge one that does.
+- When one of them needs a new minor version, all of them get it, released together. The change log of each says why,
+  also where nothing else changed.
+- In version 0, a minor version may change or remove part of the interface. From version 1 on it may only add.
+- An app may be older than the zipcodekit that loaded its data, within one major version. So the tables only ever get
+  additions within a major version, version 0 included.
+- A new method, or a new table column that a method reads, is a minor version of every package.
+- In version 0, `change_scope: major` gives the next minor version, and `minor` gives only the next last number. Check
+  that in the release workflow that `.github/workflows/release.yml` names: before v0.0.7 of `.github-oss`, `minor` gives
+  the next minor version, and `major` gives 1.0.0.
 - `LAYOUTS_OF_A_MAJOR` in `src/shared/source.ts` is how a client sees that data is too old or too new for it.
 
 ## Releases

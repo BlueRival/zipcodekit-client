@@ -1,4 +1,4 @@
-// The one interface of a client. Each @zipcodekit/<database> package exports an openClient()
+// The one interface of a client. Each @zipcodekit/<database> package exports a connect()
 // that gives it, so an app changes its database with the name of the package and the address.
 
 import type {
@@ -62,5 +62,5 @@ export interface ClientOptions {
   readonly tables?: Readonly<Partial<Record<Part, string>>> | undefined;
 }
 
-/** Connects to a database. What each @zipcodekit/<database> package exports as `openClient`. */
-export type OpenClient = (options: ClientOptions) => Promise<Client>;
+/** Connects to a database. What each @zipcodekit/<database> package exports as `connect`. */
+export type Connect = (options: ClientOptions) => Promise<Client>;

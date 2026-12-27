@@ -17,9 +17,9 @@ This repository holds the code those packages share, for the people who work on 
 ## How it is used
 
 ```ts
-import { openClient } from '@zipcodekit/postgres';
+import { connect } from '@zipcodekit/postgres';
 
-const zips = await openClient({ url: process.env.DATABASE_URL });
+const zips = await connect({ url: process.env.DATABASE_URL });
 
 await zips.find('80203');
 await zips.near({ lon: -104.98, lat: 39.74 }, 5);
@@ -48,7 +48,7 @@ command that loads the part.
 
 Every `@zipcodekit/<database>` package, `zipcodekit` and this repository have the same major and minor version, so any two
 database packages of one line can take each other's place. An app may be older than the `zipcodekit` that loaded its data,
-within one major version.
+within one major version. All of them stay at version 0 for now, where a new minor version can change existing code.
 
 ## Contribute
 
