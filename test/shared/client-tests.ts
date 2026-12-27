@@ -8,6 +8,8 @@ import { setImmediate } from 'node:timers/promises';
 import type {
   Client,
   ClientOptions,
+  Connect,
+  MultiPolygon,
   Part,
   Place,
 } from '../../src/shared/index.ts';
@@ -20,6 +22,7 @@ import {
   POINTS,
   STATES,
 } from './data.ts';
+import type { Tunnel } from './tunnel.ts';
 
 /** Where the data is, without the address, which only the target knows. */
 export type Location = Omit<ClientOptions, 'url'>;
@@ -31,7 +34,7 @@ export interface YearOfData {
 }
 
 /** The part of a connector of zipcodekit that loads data. */
-interface Loader {
+export interface Loader {
   prepare(parts: readonly Part[]): Promise<void>;
   begin(dataset: {
     readonly year: number;
@@ -43,34 +46,50 @@ interface Loader {
   close(): Promise<void>;
 }
 
-/** Loads the data with a connector, and closes it. For the `load` of a target. */
-export async function loadWith(
-  connector: Loader,
+/** Replaces the parts of these batches, with the connector of the package. */
+async function load(
+  target: ClientTarget,
   { year, batches }: YearOfData,
+  location?: Location,
 ): Promise<void> {
+  const connector = await target.loader(location);
   try {
     const parts = [...new Set(batches.map(({ part }) => part))];
     await connector.prepare(parts);
-    const load = await connector.begin({ year, parts });
+    const filling = await connector.begin({ year, parts });
     for (const batch of batches) {
-      await load.write(batch);
+      await filling.write(batch);
     }
-    await load.commit();
+    await filling.commit();
   } finally {
     await connector.close();
   }
 }
 
-/** A database that the tests may do anything to. */
+/**
+ * A database that the tests may do anything to. A package gives only what is particular to its
+ * database: what a client has to do is in the tests here, the same for every one.
+ */
 export interface ClientTarget {
-  /** A new client, for the database that the tests fill. */
-  open(location?: Location): Promise<Client>;
-  /** A client for an address where no database answers. */
-  openNowhere(): Promise<Client>;
-  /** Replaces the parts of these batches, with the connector of the package. */
-  load(data: YearOfData, location?: Location): Promise<void>;
+  readonly connect: Connect;
+  /** The address of the database, for a user who may do everything. */
+  url(): string;
+  /** An address where no database answers. */
+  readonly nowhere: string;
+  /** What the database does not have, so its client refuses the option. */
+  readonly lacks: readonly ('database' | 'schema')[];
+  /** The connector of the package, which loads data. */
+  loader(location?: Location): Promise<Loader>;
   /** Empties the database, the tables of OTHER_TABLES included. */
   reset(): Promise<void>;
+  /** Adds a user who may read the loaded data or may do nothing, and gives their address. */
+  addUser(rights: 'read' | 'none'): Promise<string>;
+  /** Damages the loaded points, so the database cannot answer a question about them. */
+  breakPoints(): Promise<void>;
+  /** Makes an empty table with the name of the points, as another program would. */
+  addForeignPoints(): Promise<void>;
+  /** A way to the database that can be cut: openTunnel, for a database with a port. */
+  tunnel(url: string): Promise<Tunnel>;
 }
 
 /** The names that the tests choose for the tables of a second location. */
@@ -95,9 +114,15 @@ const TO_80002 = 4.2029;
 async function using(
   target: ClientTarget,
   work: (client: Client) => Promise<void>,
-  location?: Location,
+  options?: Partial<ClientOptions>,
 ): Promise<void> {
-  const client = await target.open(location);
+  await closing(await target.connect({ url: target.url(), ...options }), work);
+}
+
+async function closing(
+  client: Client,
+  work: (client: Client) => Promise<void>,
+): Promise<void> {
   try {
     await work(client);
   } finally {
@@ -175,7 +200,7 @@ type Test = (target: ClientTarget) => Promise<void>;
 
 const answers: Readonly<Record<string, Test>> = {
   'find gives the point and the size of a ZIP code': async target => {
-    await target.load(ALL);
+    await load(target, ALL);
     await using(target, async client => {
       assert.deepEqual(await client.find('82001'), point('82001', -104.85, 41));
       assert.equal(await client.find('99999'), undefined);
@@ -184,7 +209,7 @@ const answers: Readonly<Record<string, Test>> = {
 
   'near gives the ZIP codes within a distance, the nearest first':
     async target => {
-      await target.load(ALL);
+      await load(target, ALL);
       await using(target, async client => {
         const [first, second, ...rest] = await client.near(DENVER, 50);
         assert.deepEqual(first, {
@@ -198,7 +223,7 @@ const answers: Readonly<Record<string, Test>> = {
     },
 
   'near and distance measure the same, to the meter': async target => {
-    await target.load(ALL);
+    await load(target, ALL);
     await using(target, async client => {
       const far = (await client.distance('80001', '80002')) ?? 0;
       assert.equal(far.toFixed(4), String(TO_80002));
@@ -215,7 +240,7 @@ const answers: Readonly<Record<string, Test>> = {
   },
 
   'near looks past the line where the longitude jumps': async target => {
-    await target.load(ALL);
+    await load(target, ALL);
     await using(target, async client => {
       const both = await client.near({ lon: 180, lat: 52 }, 10);
       assert.deepEqual(zipsOf(both), ['96901', '96902']);
@@ -225,7 +250,7 @@ const answers: Readonly<Record<string, Test>> = {
   },
 
   'near takes the pole, and half of the earth': async target => {
-    await target.load(ALL);
+    await load(target, ALL);
     await using(target, async client => {
       const pole = await client.near({ lon: 0, lat: 90 }, 4300);
       assert.deepEqual(zipsOf(pole), ['96901', '96902']);
@@ -235,7 +260,7 @@ const answers: Readonly<Record<string, Test>> = {
   },
 
   'near gives more than ten thousand ZIP codes': async target => {
-    await target.load({
+    await load(target, {
       year: YEAR,
       batches: [crowd('1', 10_000), crowd('2', 2000)],
     });
@@ -247,7 +272,7 @@ const answers: Readonly<Record<string, Test>> = {
   },
 
   'states and counties put the largest share first': async target => {
-    await target.load(ALL);
+    await load(target, ALL);
     await using(target, async client => {
       assert.deepEqual(await client.states('82001'), [
         { state: 'WY', fips: '56', name: 'Wyoming', landM2: 700, waterM2: 5 },
@@ -277,7 +302,7 @@ const answers: Readonly<Record<string, Test>> = {
   },
 
   'inState and inCounty give the ZIP codes in order': async target => {
-    await target.load(ALL);
+    await load(target, ALL);
     await using(target, async client => {
       assert.deepEqual(await client.inState('CO'), [
         '80001',
@@ -291,7 +316,7 @@ const answers: Readonly<Record<string, Test>> = {
   },
 
   'containing knows holes and second areas': async target => {
-    await target.load(ALL);
+    await load(target, ALL);
     await using(target, async client => {
       const at = async (lon: number, lat: number) =>
         await client.containing({ lon, lat });
@@ -303,10 +328,38 @@ const answers: Readonly<Record<string, Test>> = {
   },
 
   'boundary gives the area as it was loaded': async target => {
-    await target.load(ALL);
+    await load(target, ALL);
     await using(target, async client => {
       assert.deepEqual(await client.boundary('80001'), HOLED);
       assert.equal(await client.boundary('99999'), undefined);
+    });
+  },
+
+  'every digit of a coordinate comes back': async target => {
+    const [lon, lat] = [-104.123456789012, 39.123456789012];
+    const geometry: MultiPolygon = {
+      type: 'MultiPolygon',
+      coordinates: [
+        [
+          [
+            [lon, lat],
+            [-104.1, lat],
+            [-104.1, 39.2],
+            [lon, lat],
+          ],
+        ],
+      ],
+    };
+    await load(target, {
+      year: YEAR,
+      batches: [
+        { part: 'points', records: [point('80009', lon, lat)] },
+        { part: 'boundaries', records: [{ zip: '80009', geometry }] },
+      ],
+    });
+    await using(target, async client => {
+      assert.deepEqual(await client.find('80009'), point('80009', lon, lat));
+      assert.deepEqual(await client.boundary('80009'), geometry);
     });
   },
 };
@@ -326,7 +379,7 @@ const refusals: Readonly<Record<string, Test>> = {
     },
 
   'a method works when its part is loaded, and only then': async target => {
-    await target.load({ year: YEAR, batches: [POINTS, STATES] });
+    await load(target, { year: YEAR, batches: [POINTS, STATES] });
     await using(target, async client => {
       assert.deepEqual(await client.loaded(), { points: YEAR, states: YEAR });
       for (const [method, part, call] of CALLS) {
@@ -339,10 +392,10 @@ const refusals: Readonly<Record<string, Test>> = {
   },
 
   'a part that is loaded while the app runs works at once': async target => {
-    await target.load({ year: YEAR, batches: [POINTS] });
+    await load(target, { year: YEAR, batches: [POINTS] });
     await using(target, async client => {
       await assert.rejects(client.boundary('80001'), refusal('not_loaded'));
-      await target.load({ year: YEAR + 1, batches: [BOUNDARIES] });
+      await load(target, { year: YEAR + 1, batches: [BOUNDARIES] });
       assert.deepEqual(await client.boundary('80001'), HOLED);
       assert.deepEqual(await client.loaded(), {
         points: YEAR,
@@ -352,7 +405,7 @@ const refusals: Readonly<Record<string, Test>> = {
   },
 
   'an argument that cannot be right is refused': async target => {
-    await target.load(ALL);
+    await load(target, ALL);
     await using(target, async client => {
       for (const [method, call] of Object.entries(WRONG)) {
         await assert.rejects(
@@ -365,15 +418,91 @@ const refusals: Readonly<Record<string, Test>> = {
 
   'an option that cannot be right is refused': async target => {
     await assert.rejects(
-      target.open({ tables: { points: 'a"; DROP TABLE b' } }),
+      target.connect({
+        url: target.url(),
+        tables: { points: 'a"; DROP TABLE b' },
+      }),
       refusal('invalid_argument', 'tables.points'),
     );
   },
 
   'an address where nothing answers is unreachable': async target => {
-    await assert.rejects(target.openNowhere(), refusal('unreachable'));
+    await assert.rejects(
+      target.connect({ url: target.nowhere }),
+      refusal('unreachable'),
+    );
+  },
+
+  'a part that was prepared and never filled is not loaded': async target => {
+    const connector = await target.loader();
+    await connector.prepare(['points']);
+    await connector.close();
+    await using(target, hasNoPoints);
+  },
+
+  'the table of another program is not taken for a loaded part':
+    async target => {
+      await target.addForeignPoints();
+      await using(target, hasNoPoints);
+    },
+
+  'what the database does not have is refused': async target => {
+    for (const option of target.lacks) {
+      await assert.rejects(
+        target.connect({ url: target.url(), [option]: 'mine' }),
+        refusal('not_supported'),
+      );
+    }
+  },
+
+  'a question that the database cannot answer fails': async target => {
+    await load(target, ALL);
+    await using(target, async client => {
+      await target.breakPoints();
+      await assert.rejects(client.find('80001'), refusal('failed'));
+    });
   },
 };
+
+const users: Readonly<Record<string, Test>> = {
+  'the right to read is enough for every method': async target => {
+    await load(target, ALL);
+    await using(
+      target,
+      async client => {
+        await checkAll(client);
+        for (const [, , call] of CALLS) {
+          await assert.doesNotReject(call(client));
+        }
+      },
+      { url: await target.addUser('read') },
+    );
+  },
+
+  'a user who may not read is denied': async target => {
+    await load(target, ALL);
+    await assert.rejects(
+      target.connect({ url: await target.addUser('none') }),
+      refusal('denied'),
+    );
+  },
+
+  'a user the database does not know is denied': async target => {
+    const address = new URL(target.url());
+    address.username = 'nobody';
+    address.password = 'wrong';
+    await assert.rejects(
+      target.connect({ url: address.href }),
+      (error: Readonly<Error>) =>
+        refusal('denied')(error) && !error.message.includes('wrong'),
+    );
+  },
+};
+
+async function hasNoPoints(client: Client): Promise<void> {
+  assert.deepEqual(await client.loaded(), {});
+  await assert.rejects(client.find('80001'), refusal('not_loaded'));
+}
 
 // Asks again and again, from before the work starts until it has ended.
 async function askDuring(
@@ -399,7 +528,7 @@ async function askDuring(
 const surroundings: Readonly<Record<string, Test>> = {
   'the tables that a person named are read, and no others': async target => {
     const location: Location = { tables: OTHER_TABLES };
-    await target.load(ALL, location);
+    await load(target, ALL, location);
     await using(target, checkAll, location);
     await using(target, async client => {
       assert.deepEqual(await client.loaded(), {});
@@ -417,8 +546,44 @@ const surroundings: Readonly<Record<string, Test>> = {
     );
   },
 
+  'a database that is not there never gives the data of another':
+    async target => {
+      if (target.lacks.includes('database')) {
+        return;
+      }
+      await load(target, ALL);
+      const opening = target.connect({
+        url: target.url(),
+        database: 'not_there',
+      });
+      // Some databases refuse it. MongoDB takes it for an empty one.
+      if (!(await opening.then(() => false, refusal('denied')))) {
+        await closing(await opening, hasNoPoints);
+      }
+    },
+
+  'the client goes on after its connections end': async target => {
+    await load(target, ALL);
+    const tunnel = await target.tunnel(target.url());
+    try {
+      await using(
+        target,
+        async client => {
+          await checkAll(client);
+          tunnel.cut();
+          // A question can meet the end of a connection. The next one gets a new connection.
+          await client.find('80001').catch(() => {});
+          await checkAll(client);
+        },
+        { url: tunnel.url },
+      );
+    } finally {
+      await tunnel.close();
+    }
+  },
+
   'a hundred questions at once are all answered': async target => {
-    await target.load(ALL);
+    await load(target, ALL);
     await using(target, async client => {
       const found = await Promise.all(
         Array.from({ length: 100 }, async (_, index) =>
@@ -437,18 +602,18 @@ const surroundings: Readonly<Record<string, Test>> = {
   'new data arrives whole, and no question fails meanwhile': async target => {
     const sets = [crowd('1', 200), crowd('2', 200)];
     const seen = new Set<string>();
-    const load = async (batch: ClientBatch | undefined): Promise<void> => {
-      await target.load({
+    const loadSet = async (batch: ClientBatch | undefined): Promise<void> => {
+      await load(target, {
         year: YEAR,
         batches: batch === undefined ? [] : [batch],
       });
     };
-    await load(sets[0]);
+    await loadSet(sets[0]);
     await using(target, async client => {
       await askDuring(
         async () => {
           for (const batch of [sets[1], sets[0], sets[1], sets[0]]) {
-            await load(batch);
+            await loadSet(batch);
           }
         },
         async () => {
@@ -466,13 +631,16 @@ const surroundings: Readonly<Record<string, Test>> = {
 
 /** The tests, each on an empty database. They use one database, so run them one by one. */
 export function clientTests(target: ClientTarget): readonly ClientTest[] {
-  return Object.entries({ ...answers, ...refusals, ...surroundings }).map(
-    ([name, test]) => ({
-      name,
-      run: async (): Promise<void> => {
-        await target.reset();
-        await test(target);
-      },
-    }),
-  );
+  return Object.entries({
+    ...answers,
+    ...refusals,
+    ...users,
+    ...surroundings,
+  }).map(([name, test]) => ({
+    name,
+    run: async (): Promise<void> => {
+      await target.reset();
+      await test(target);
+    },
+  }));
 }
