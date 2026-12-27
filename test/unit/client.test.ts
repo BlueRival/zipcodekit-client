@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import {
   boxAround,
-  checkOptions,
   ClientError,
-  createClient,
+  type ClientOptions,
+  connectTo,
   type Source,
 } from '../../src/shared/index.ts';
 import { mockSource, mockTarget } from '../mock/database.ts';
@@ -93,17 +93,22 @@ describe('the client tests, on a source with a fault', () => {
 const url = 'mock://user:secret@host';
 const sound = mockSource(new Map(), {});
 
+const connectWith = async (
+  source: Source,
+  options: Omit<ClientOptions, 'url'> = {},
+) =>
+  await connectTo({ name: 'mock', openSource: () => source })({
+    url,
+    ...options,
+  });
+
 describe('a source that fails', () => {
   it('gives an error in the words of the interface, with its cause', async () => {
     const cause = new Error('deadlock');
-    const client = await createClient({
-      connector: 'mock',
-      options: { url },
-      source: {
-        ...sound,
-        loaded: async () => await Promise.resolve({ points: LOADED }),
-        points: async () => await Promise.reject(cause),
-      },
+    const client = await connectWith({
+      ...sound,
+      loaded: async () => await Promise.resolve({ points: LOADED }),
+      points: async () => await Promise.reject(cause),
     });
     await assert.rejects(
       client.find('80001'),
@@ -114,16 +119,12 @@ describe('a source that fails', () => {
   it('is closed when it fails at the start', async () => {
     const closed: string[] = [];
     await assert.rejects(
-      createClient({
-        connector: 'mock',
-        options: { url },
-        source: {
-          ...sound,
-          loaded: async () => await Promise.reject(new Error('broken')),
-          async close() {
-            await Promise.resolve();
-            closed.push('closed');
-          },
+      connectWith({
+        ...sound,
+        loaded: async () => await Promise.reject(new Error('broken')),
+        async close() {
+          await Promise.resolve();
+          closed.push('closed');
         },
       }),
       { code: 'failed' },
@@ -134,10 +135,9 @@ describe('a source that fails', () => {
 
 describe('the options', () => {
   it('name every place in the command that loads what is missing', async () => {
-    const client = await createClient({
-      connector: 'mock',
-      options: { url, database: 'maps', schema: 'mine' },
-      source: sound,
+    const client = await connectWith(sound, {
+      database: 'maps',
+      schema: 'mine',
     });
     await assert.rejects(client.states('80001'), {
       message:
@@ -145,12 +145,22 @@ describe('the options', () => {
     });
   });
 
-  it('never show the address in an error', () => {
-    assert.throws(
-      () => checkOptions({ url, database: 'a b' }),
+  it('are checked before the database is opened, and never show the address', async () => {
+    let opened = 0;
+    const connect = connectTo({
+      name: 'mock',
+      openSource() {
+        opened += 1;
+        return sound;
+      },
+    });
+    await assert.rejects(
+      connect({ url, database: 'a b' }),
       (error: Readonly<Error>) =>
-        !error.message.includes('secret') && error.message.includes('database'),
+        !error.message.includes('secret') &&
+        error.message.startsWith('connect(): database: '),
     );
+    assert.equal(opened, 0);
   });
 });
 
@@ -158,17 +168,13 @@ describe('data of another version', () => {
   const needs = { points: 103, states: 1, counties: 1, boundaries: 1 };
   const clientOf = async (...layouts: readonly number[]) => {
     const left = [...layouts];
-    return await createClient({
-      connector: 'mock',
-      options: { url },
-      source: {
-        ...sound,
-        needs,
-        loaded: async () =>
-          await Promise.resolve({
-            points: { year: 2030, layout: left.shift() ?? 0 },
-          }),
-      },
+    return await connectWith({
+      ...sound,
+      needs,
+      loaded: async () =>
+        await Promise.resolve({
+          points: { year: 2030, layout: left.shift() ?? 0 },
+        }),
     });
   };
 

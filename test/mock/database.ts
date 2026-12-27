@@ -4,8 +4,7 @@
 import {
   type ClientOptions,
   ClientError,
-  checkOptions,
-  createClient,
+  connectTo,
   type MultiPolygon,
   type Part,
   PARTS,
@@ -140,15 +139,14 @@ export function mockTarget(
   change: (source: Source) => Partial<Source> = () => ({}),
 ): ClientTarget {
   const tables: Tables = new Map<string, Table>();
-  const open = async (options: ClientOptions, faults = change) => {
-    const { url: _, ...location } = checkOptions(options);
-    const source = mockSource(tables, location);
-    return await createClient({
-      connector: 'mock',
-      options,
-      source: { ...source, ...faults(source) },
-    });
-  };
+  const open = async (options: ClientOptions, faults = change) =>
+    await connectTo({
+      name: 'mock',
+      openSource(location) {
+        const source = mockSource(tables, location);
+        return { ...source, ...faults(source) };
+      },
+    })(options);
   return {
     open: async (location = {}) => await open({ url: URL, ...location }),
     openNowhere: async () =>

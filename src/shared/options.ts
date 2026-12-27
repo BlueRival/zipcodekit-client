@@ -1,4 +1,4 @@
-// The options of openClient(), checked. The names go into the statements of a database, so they
+// The options of connect(), checked. The names go into the statements of a database, so they
 // follow the rules that the zipcodekit command has for them.
 
 import { z } from 'zod';
@@ -50,7 +50,7 @@ export function checkOptions(options: ClientOptions): ClientOptions {
   if (error !== undefined) {
     throw new ClientError(
       'invalid_argument',
-      `openClient(): ${problemsOf(error.issues)}.`,
+      `connect(): ${problemsOf(error.issues)}.`,
     );
   }
   return data;
