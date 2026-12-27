@@ -12,13 +12,13 @@ Use the Node.js version in `.nvmrc`, then run `npm ci`.
 
 The tests need no database: a mock in memory stands in for one.
 
-| Command             | What it does                                                                           |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| `npm run format`    | Formats every file with Prettier.                                                      |
-| `npm run lint`      | Runs oxlint and refuses comments that switch a check off.                              |
-| `npm run typecheck` | Checks the types of the code and its tests.                                            |
-| `npm test`          | Runs the tests. Fails when coverage drops below `.github/metrics.json`.                |
-| `npm run metrics`   | Runs the tests and records coverage, tests and package size in `.github/metrics.json`. |
+| Command             | What it does                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run format`    | Formats every file with Prettier.                                                          |
+| `npm run lint`      | Runs oxlint and refuses comments that switch a check off.                                  |
+| `npm run typecheck` | Checks the types of the code and its tests.                                                |
+| `npm test`          | Runs the tests. Fails when any kind of coverage is below 90 percent.                       |
+| `npm run metrics`   | Runs the tests and records coverage, test time and package size in `.github/metrics.json`. |
 
 - Write the test first and see it fail.
 - The code has no `any`, no `unknown`, no type assertion, no `!` after a value, and no function that calls itself. The

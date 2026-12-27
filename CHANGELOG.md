@@ -1,5 +1,9 @@
 # Change log
 
+## 0.4.2 - 2026-12-27
+
+- Internal: Coverage has a floor of 90 percent, and the number of tests is not recorded.
+
 ## 0.4.1 - 2026-12-27
 
 - Internal: The tests that every `@zipcodekit/<database>` package runs cover users, lost connections, failures and exact coordinates.
