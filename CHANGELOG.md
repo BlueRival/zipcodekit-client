@@ -1,5 +1,9 @@
 # Change log
 
+## 0.4.0 - 2026-12-27
+
+- Changed: `openClient()` is now `connect()` in every `@zipcodekit/<database>` package. This breaks code that calls `openClient()`, so every Zipcode Kit package moves to 0.4 together.
+
 ## 0.3.0 - 2026-12-26
 
 - Added: One client interface for every database, with the code and the tests that the database packages share.
