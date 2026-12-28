@@ -3,7 +3,7 @@
   "private": true,
   "description": "The client interface of Zipcode Kit: one set of methods to look up US ZIP codes, the same for every database.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BlueRival/zipcodekit-client.git"
@@ -47,6 +47,7 @@
   "devDependencies": {
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
+    "fast-check": "5.0.1",
     "husky": "9.1.7",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",

@@ -1,5 +1,9 @@
 # Change log
 
+## 0.4.4 - 2026-12-28
+
+- Added: Tests with random input check the arguments, the distances and the options of the client.
+
 ## 0.4.3 - 2026-12-28
 
 - Changed: the license is now the Apache License 2.0, which includes a patent grant. It was MIT. Versions up to 0.4.2 stay under MIT.
