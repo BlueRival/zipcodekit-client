@@ -60,4 +60,6 @@ Report a vulnerability privately, as [SECURITY.md](https://github.com/BlueRival/
 
 ## License
 
-MIT. See [LICENSE](https://github.com/BlueRival/zipcodekit-client/blob/main/LICENSE).
+Apache License 2.0. If you need a different license, write to oss@bluerival.com and we will discuss the details.
+
+See [LICENSE](https://github.com/BlueRival/zipcodekit-client/blob/main/LICENSE) and [NOTICE](https://github.com/BlueRival/zipcodekit-client/blob/main/NOTICE). Versions up to 0.4.2 keep the MIT license they were released under.

@@ -1,5 +1,9 @@
 # Change log
 
+## 0.4.3 - 2026-12-28
+
+- Changed: the license is now the Apache License 2.0, which includes a patent grant. It was MIT. Versions up to 0.4.2 stay under MIT.
+
 ## 0.4.2 - 2026-12-27
 
 - Internal: Coverage has a floor of 90 percent, and the number of tests is not recorded.
