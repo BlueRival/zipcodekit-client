@@ -1,5 +1,10 @@
 # Change log
 
+## 0.4.5 - 2026-12-29
+
+- Added: `find()` and `near()` give the `tags` of a ZIP code, a list with what is known of its type.
+- Changed: Version 0.5 in all Zipcode Kit packages, because the tables of the points have a new column for the tags. Run `zipcodekit load` once before an app uses version 0.5.
+
 ## 0.4.4 - 2026-12-28
 
 - Added: Tests with random input check the arguments, the distances and the options of the client.
