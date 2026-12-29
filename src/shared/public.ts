@@ -12,6 +12,7 @@ export type {
   Place,
   Position,
   Ring,
+  Tag,
   ZipCounty,
   ZipPoint,
   ZipState,

@@ -38,13 +38,14 @@ export const point = (zip: string, lon: number, lat: number): ZipPoint => ({
   lat,
   landM2: 1000,
   waterM2: 10,
+  tags: [],
 });
 
 export const POINTS: ClientBatch = {
   part: 'points',
   records: [
-    point('80001', -104.98, 39.98),
-    point('80002', -104.95, 39.95),
+    { ...point('80001', -104.98, 39.98), tags: ['standard'] },
+    { ...point('80002', -104.95, 39.95), tags: ['military', 'dpo'] },
     point('82001', -104.85, 41),
     // On both sides of the line where the longitude jumps from 180 to -180.
     point('96901', 179.95, 52),

@@ -31,7 +31,7 @@ To change databases, change the package name in the import and the address. The 
 
 | Method                              | Answers                                                | Needs        |
 | ----------------------------------- | ------------------------------------------------------ | ------------ |
-| `find(zip)`                         | Where a ZIP code is, and how large it is               | `points`     |
+| `find(zip)`                         | Where a ZIP code is, how large it is, and its tags     | `points`     |
 | `near(place, kilometers)`           | The ZIP codes near a place, the nearest first          | `points`     |
 | `distance(from, to)`                | The kilometers between two ZIP codes                   | `points`     |
 | `states(zip)`, `inState(state)`     | The states of a ZIP code, and the ZIP codes of a state | `states`     |
@@ -43,6 +43,19 @@ To change databases, change the package name in the import and the address. The 
 
 A method whose part is not in the database rejects with a `ClientError` whose code is `not_loaded`. Its message has the
 command that loads the part.
+
+## Tags
+
+`find()` and `near()` give the `tags` of a ZIP code, a list with what is known of its type:
+
+| Tags                                         | The ZIP code is for                                   |
+| -------------------------------------------- | ----------------------------------------------------- |
+| `standard`                                   | The addresses of an area                              |
+| `po-box`                                     | PO boxes only                                         |
+| `single-organization`                        | One company, agency or school that gets a lot of mail |
+| `military`, and one of `apo`, `fpo` or `dpo` | Army and Air Force, Navy, or embassy mail             |
+
+The list is empty when the type is not known. A ZIP code without an area has 0 for `landM2` and `waterM2`.
 
 ## Versions
 

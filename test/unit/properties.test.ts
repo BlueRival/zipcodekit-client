@@ -129,6 +129,7 @@ describe('near', () => {
             ...placeAt(center, steps[index % steps.length] ?? HERE, limit),
             landM2: 1,
             waterM2: 0,
+            tags: [],
           }));
           const { client } = await clientOn(points);
           const found = await client.near(center, limit);

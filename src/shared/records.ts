@@ -19,9 +19,26 @@ export interface Areas {
   readonly waterM2: number;
 }
 
-/** A ZIP code, with a point inside its area and the size of the area. */
+/** What is known of a ZIP code: its type, and the mail system of a military one. */
+export const TAGS = [
+  'standard',
+  'po-box',
+  'single-organization',
+  'military',
+  'apo',
+  'fpo',
+  'dpo',
+] as const;
+export type Tag = (typeof TAGS)[number];
+
+/**
+ * A ZIP code, with a point inside its area and the size of the area. One without an area has
+ * the point of its place, and 0 for its land and its water.
+ */
 export interface ZipPoint extends Place, Areas {
   readonly zip: string;
+  /** Empty when the type is not known. */
+  readonly tags: readonly Tag[];
 }
 
 /** A ZIP code near a place. */

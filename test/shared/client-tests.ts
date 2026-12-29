@@ -178,7 +178,10 @@ const WRONG: Readonly<Record<string, Call[2]>> = {
 };
 
 async function checkAll(client: Client): Promise<void> {
-  assert.deepEqual(await client.find('80001'), point('80001', -104.98, 39.98));
+  assert.deepEqual(await client.find('80001'), {
+    ...point('80001', -104.98, 39.98),
+    tags: ['standard'],
+  });
   assert.deepEqual(zipsOf(await client.near(DENVER, 50)), ['80001', '80002']);
   assert.deepEqual(await client.inState('WY'), ['82001', '82002']);
   assert.deepEqual(await client.inCounty('08059'), ['80001']);
@@ -207,6 +210,16 @@ const answers: Readonly<Record<string, Test>> = {
     });
   },
 
+  'find gives the tags of a ZIP code in their order': async target => {
+    await load(target, ALL);
+    await using(target, async client => {
+      const tags = async (zip: string) => (await client.find(zip))?.tags;
+      assert.deepEqual(await tags('80001'), ['standard']);
+      assert.deepEqual(await tags('80002'), ['military', 'dpo']);
+      assert.deepEqual(await tags('82001'), []);
+    });
+  },
+
   'near gives the ZIP codes within a distance, the nearest first':
     async target => {
       await load(target, ALL);
@@ -214,9 +227,11 @@ const answers: Readonly<Record<string, Test>> = {
         const [first, second, ...rest] = await client.near(DENVER, 50);
         assert.deepEqual(first, {
           ...point('80001', -104.98, 39.98),
+          tags: ['standard'],
           kilometers: 0,
         });
         assert.equal(second?.zip, '80002');
+        assert.deepEqual(second.tags, ['military', 'dpo']);
         assert.equal(second.kilometers.toFixed(4), String(TO_80002));
         assert.deepEqual(rest, []);
       });
