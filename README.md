@@ -19,10 +19,26 @@ This repository holds the code those packages share, for the people who work on 
 ```ts
 import { connect } from '@zipcodekit/postgres';
 
-const zips = await connect({ url: process.env.DATABASE_URL });
+const url = 'postgres://user:password@localhost:5432/mydatabase';
+const zips = await connect({ url });
 
-await zips.find('80203');
-await zips.near({ lon: -104.98, lat: 39.74 }, 5);
+try {
+  console.log(await zips.find('80203'));
+  // {
+  //   zip: '80203',
+  //   lon: -104.982764,
+  //   lat: 39.731419,
+  //   landM2: 2830222,
+  //   waterM2: 0,
+  //   tags: ['standard'],
+  // }
+
+  const counties = await zips.counties('80203');
+  console.log(counties.map(({ name, state }) => `${name}, ${state}`));
+  // ['Denver County, CO']
+} finally {
+  await zips.close();
+}
 ```
 
 To change databases, change the package name in the import and the address. The rest of the app stays the same.
@@ -48,12 +64,12 @@ command that loads the part.
 
 `find()` and `near()` give the `tags` of a ZIP code, a list with what is known of its type:
 
-| Tags                                         | The ZIP code is for                                   |
-| -------------------------------------------- | ----------------------------------------------------- |
-| `standard`                                   | The addresses of an area                              |
-| `po-box`                                     | PO boxes only                                         |
-| `single-organization`                        | One company, agency or school that gets a lot of mail |
-| `military`, and one of `apo`, `fpo` or `dpo` | Army and Air Force, Navy, or embassy mail             |
+| Tags                                         | The ZIP code is for                             |
+| -------------------------------------------- | ----------------------------------------------- |
+| `standard`                                   | The addresses of an area                        |
+| `po-box`                                     | PO boxes only                                   |
+| `single-organization`                        | One organization, such as a company or a school |
+| `military`, and one of `apo`, `fpo` or `dpo` | Army and Air Force, Navy, or embassy mail       |
 
 The list is empty when the type is not known. A ZIP code without an area has 0 for `landM2` and `waterM2`.
 

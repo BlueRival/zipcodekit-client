@@ -59,6 +59,8 @@ The tests need no database: a mock in memory stands in for one.
 
 - A behavior that every database has is tested in `test/shared/client-tests.ts`. Every package runs those tests against
   its own database, so what they cover is the same everywhere. Most tests of the client are there.
+- The example in the README of each package is run by `test/shared/client-tests.ts`. A comment after a `console.log()` is
+  the value it prints, and the test compares the two.
 - A package itself tests only what no other database has.
 - What a test needs to know of a database, such as how to add a user, is a member of `ClientTarget`. Each package gives
   it, and holds no test of it.

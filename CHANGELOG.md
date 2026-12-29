@@ -1,5 +1,10 @@
 # Change log
 
+## 0.5.1 - 2026-12-29
+
+- The shared tests run the client example in the README, so a wrong example or result stops a release.
+- The README example runs as it stands and states its results.
+
 ## 0.5.0 - 2026-12-29
 
 - Changed: Version 0.5 in all Zipcode Kit packages, because the tables of the points have a new column for the tags. The tags themselves came with 0.4.5. Run `zipcodekit load` once before an app uses version 0.5.

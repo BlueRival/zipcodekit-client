@@ -4,6 +4,7 @@
 //   for (const { name, run } of clientTests(target)) it(name, run);
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { setImmediate, setTimeout } from 'node:timers/promises';
 import type {
   Client,
@@ -20,8 +21,10 @@ import {
   HOLED,
   point,
   POINTS,
+  README_ZIP,
   STATES,
 } from './data.ts';
+import { blocksOf, checkExample } from './examples.ts';
 import type { Tunnel } from './tunnel.ts';
 
 /** Where the data is, without the address, which only the target knows. */
@@ -663,6 +666,23 @@ const surroundings: Readonly<Record<string, Test>> = {
   },
 };
 
+const documents: Readonly<
+  Record<string, (target: ClientTarget) => Promise<void>>
+> = {
+  'the example in the README prints what the README says': async target => {
+    const [example = '', ...others] = blocksOf(
+      readFileSync('README.md', 'utf8'),
+      'ts',
+    );
+    assert.deepEqual(others, []);
+    // Only the address differs: the one in the README has no database.
+    const code = example.replace(/^const url = .*;$/mu, '');
+    assert.notEqual(code, example);
+    await load(target, { year: YEAR, batches: README_ZIP });
+    await checkExample(code, { connect: target.connect, url: target.url() });
+  },
+};
+
 /** The tests, each on an empty database. They use one database, so run them one by one. */
 export function clientTests(target: ClientTarget): readonly ClientTest[] {
   return Object.entries({
@@ -670,6 +690,7 @@ export function clientTests(target: ClientTarget): readonly ClientTest[] {
     ...refusals,
     ...users,
     ...surroundings,
+    ...documents,
   }).map(([name, test]) => ({
     name,
     run: async (): Promise<void> => {
