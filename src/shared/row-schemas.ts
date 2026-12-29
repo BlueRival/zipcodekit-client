@@ -1,7 +1,13 @@
 // What a source checks the rows of its database with, before they become answers.
 
 import { z } from 'zod';
-import type { MultiPolygon, ZipCounty, ZipPoint, ZipState } from './records.ts';
+import {
+  type MultiPolygon,
+  TAGS,
+  type ZipCounty,
+  type ZipPoint,
+  type ZipState,
+} from './records.ts';
 
 const areas = { landM2: z.number(), waterM2: z.number() };
 
@@ -10,6 +16,7 @@ export const zipPointSchema: z.ZodType<ZipPoint> = z.object({
   lon: z.number(),
   lat: z.number(),
   ...areas,
+  tags: z.array(z.enum(TAGS)),
 });
 
 export const zipStateSchema: z.ZodType<ZipState> = z.object({

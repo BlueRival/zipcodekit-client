@@ -14,6 +14,8 @@ export {
   type Place,
   type Position,
   type Ring,
+  type Tag,
+  TAGS,
   type ZipCounty,
   type ZipPoint,
   type ZipState,
