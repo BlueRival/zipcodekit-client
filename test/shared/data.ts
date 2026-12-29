@@ -147,3 +147,34 @@ export const EVERYTHING: readonly ClientBatch[] = [
   COUNTIES,
   BOUNDARIES,
 ];
+
+const denver = { landM2: 2830222, waterM2: 0 };
+
+/** 80203 as it is in the data of 2026, for the example in the README. */
+export const README_ZIP: readonly ClientBatch[] = [
+  {
+    part: 'points',
+    records: [
+      {
+        zip: '80203',
+        lon: -104.982764,
+        lat: 39.731419,
+        ...denver,
+        tags: ['standard'],
+      },
+    ],
+  },
+  { part: 'states', records: [{ zip: '80203', ...colorado, ...denver }] },
+  {
+    part: 'counties',
+    records: [
+      {
+        zip: '80203',
+        county: '08031',
+        name: 'Denver County',
+        state: 'CO',
+        ...denver,
+      },
+    ],
+  },
+];
