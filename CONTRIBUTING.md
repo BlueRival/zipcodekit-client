@@ -108,6 +108,7 @@ commit of the shared workflow that zipcodekit-client uses.
    - `change_scope: revision` for a fix, or a change users do not notice. 2.1.4 becomes 2.1.5.
    - `change_scope: minor` for a new feature that keeps existing code working. 2.1.4 becomes 2.2.0.
    - `change_scope: major` for a change that can break existing code. 2.1.4 becomes 3.0.0.
+   - In version 0, `major` gives the next minor version, so 0.4.5 becomes 0.5.0. `minor` and `revision` give 0.4.6.
 2. The description has a section `## Change log`: a list with one item for each thing a user of zipcodekit-client would
    notice. A change with nothing for users has one item that starts with `Internal:`. A description without the
    section, or with an empty one, fails the check `Description`.
