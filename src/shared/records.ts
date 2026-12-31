@@ -37,7 +37,7 @@ export type Tag = (typeof TAGS)[number];
  */
 export interface ZipPoint extends Place, Areas {
   readonly zip: string;
-  /** Empty when the type is not known. */
+  /** The type. It is `standard` when the type is not known, and empty in data loaded by zipcodekit 0.5.3 or older. */
   readonly tags: readonly Tag[];
 }
 

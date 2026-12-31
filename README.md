@@ -62,16 +62,17 @@ command that loads the part.
 
 ## Tags
 
-`find()` and `near()` give the `tags` of a ZIP code, a list with what is known of its type:
+`find()` and `near()` give the `tags` of a ZIP code, a list with its type:
 
 | Tags                                         | The ZIP code is for                             |
 | -------------------------------------------- | ----------------------------------------------- |
-| `standard`                                   | The addresses of an area                        |
+| `standard`                                   | Homes and businesses on streets                 |
 | `po-box`                                     | PO boxes only                                   |
 | `single-organization`                        | One organization, such as a company or a school |
 | `military`, and one of `apo`, `fpo` or `dpo` | Army and Air Force, Navy, or embassy mail       |
 
-The list is empty when the type is not known. A ZIP code without an area has 0 for `landM2` and `waterM2`.
+`standard` is also the default when the type is not known. Data that `zipcodekit` 0.5.3 or older loaded has an empty
+list there. A ZIP code without an area has 0 for `landM2` and `waterM2`.
 
 ## Versions
 
