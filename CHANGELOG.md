@@ -1,5 +1,9 @@
 # Change log
 
+## 0.5.2 - 2026-12-31
+
+- Documentation: the tag `standard` is also the default when the type of a ZIP code is not known.
+
 ## 0.5.1 - 2026-12-29
 
 - The shared tests run the client example in the README, so a wrong example or result stops a release.
